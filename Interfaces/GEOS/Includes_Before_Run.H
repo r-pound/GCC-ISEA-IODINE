@@ -69,6 +69,7 @@
 !  State_Met%TO3        = GCCTO3                              ! DU
   State_Met%TS         = T2M                                 ! K
   State_Met%TSKIN      = TS                                  ! K
+  State_Met%ISEASST    = ISEASST                             ! K
 !  State_Met%SST        = TS                                  ! K
 !  State_Met%RADSWG     = SWNDSRF                             ! W/m2
   State_Met%SWGDN      = SWNDSRF                             ! W/m2

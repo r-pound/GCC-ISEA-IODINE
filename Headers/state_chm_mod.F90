@@ -236,6 +236,7 @@ MODULE State_Chm_Mod
      ! Fields for dry deposition
      !-----------------------------------------------------------------------
      REAL(fp),          POINTER :: Iodide       (:,:  ) ! Ocn surf iodide [nM]
+     REAL(fp),          POINTER :: UeaSst       (:,:  ) ! Ocn surf iodide [nM]
      REAL(fp),          POINTER :: Salinity     (:,:  ) ! Ocn surf salinity [PSU]
      REAL(fp),          POINTER :: DryDepFreq (:,:,:  ) ! Drydep freq [s-1]
      REAL(f8),          POINTER :: DryDepVel  (:,:,:  ) ! Dry deposition velocities
@@ -564,6 +565,7 @@ CONTAINS
 
     ! Emissions and drydep quantities
     State_Chm%Iodide            => NULL()
+    State_Chm%UeaSst            => NULL()
     State_Chm%Salinity          => NULL()
     State_Chm%DryDepFreq        => NULL()
     State_Chm%DryDepVel         => NULL()
@@ -2041,6 +2043,23 @@ CONTAINS
           CALL GC_Error( errMsg, RC, thisLoc )
           RETURN
        ENDIF
+    ENDIF
+
+    IF ( State_Chm%nDryDep > 0 ) THEN
+            chmId = 'UeaSst'
+            CALL Init_and_Register(                                              &
+                        Input_Opt  = Input_Opt,                                          &
+                        State_Chm  = State_Chm,                                          &
+                        State_Grid = State_Grid,                                         &
+                        chmId      = chmId,                                              &
+                        Ptr2Data   = State_Chm%UeaSst,                                   &
+                        RC         = RC                                                 )
+            
+            IF ( RC /= GC_SUCCESS ) THEN
+                errMsg = TRIM( errMsg_ir ) // TRIM( chmId )
+                CALL GC_Error( errMsg, RC, thisLoc )
+                RETURN
+            ENDIF
     ENDIF
 
     !------------------------------------------------------------------------
@@ -3581,6 +3600,14 @@ CONTAINS
        State_Chm%Iodide => NULL()
     ENDIF
 
+    IF ( ASSOCIATED( State_Chm%UeaSst ) ) THEN
+           DEALLOCATE( State_Chm%UeaSst, STAT=RC )
+           CALL GC_CheckVar( 'State_Chm%UeaSst', 2, RC )
+           IF ( RC /= GC_SUCCESS ) RETURN
+           State_Chm%UeaSst => NULL()
+    ENDIF
+
+
     IF ( ASSOCIATED( State_Chm%Salinity ) ) THEN
        DEALLOCATE( State_Chm%Salinity, STAT=RC )
        CALL GC_CheckVar( 'State_Chm%Salinity', 2, RC )
@@ -4757,6 +4784,11 @@ CONTAINS
        CASE ( 'IODIDE' )
           IF ( isDesc  ) Desc  = 'Surface iodide concentration'
           IF ( isUnits ) Units = 'nM'
+          IF ( isRank  ) Rank  = 2
+
+       CASE ( 'UEASST' )
+          IF ( isDesc  ) Desc  = 'Sea Surface temperature from UEA model'
+          IF ( isUnits ) Units = 'K'
           IF ( isRank  ) Rank  = 2
 
        CASE ( 'SALINITY' )

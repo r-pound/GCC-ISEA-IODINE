@@ -130,6 +130,10 @@ MODULE HCO_Interface_GC_Mod
   REAL(hp), POINTER :: H_FRCLND    (:,:)
   REAL(hp), POINTER :: H_MODISLAI  (:,:)
   REAL(hp), POINTER :: H_CNV_FRC   (:,:)
+  REAL(hp), POINTER :: H_IODIDE    (:,:)
+  REAL(hp), POINTER :: H_ISEAICE   (:,:)
+  REAL(hp), POINTER :: H_ISEASST   (:,:)
+  REAL(hp), POINTER :: H_SALINITY  (:,:)
   INTEGER, POINTER  :: H_TropLev   (:,:)
 
   REAL(hp), POINTER :: H_TROPP     (:,:)
@@ -1455,6 +1459,35 @@ CONTAINS
          H_TropLev = 0.0e0_hp
       ENDIF
 
+      IF ( ExtState%IODIDE%DoUse ) THEN
+          ALLOCATE( H_IODIDE( IMh, JMh ), STAT=RC )
+          CALL GC_CheckVar( 'hco_interface_gc_mod.F90:H_IODIDE', 0, RC )
+          IF ( RC /= GC_SUCCESS ) RETURN
+          H_IODIDE = 0.0e0_hp
+      ENDIF
+      
+      IF ( ExtState%ISEAICE%DoUse ) THEN
+          ALLOCATE( H_ISEAICE( IMh, JMh ), STAT=RC )
+          CALL GC_CheckVar( 'hco_interface_gc_mod.F90:H_ISEAICE', 0, RC )
+          IF ( RC /= GC_SUCCESS ) RETURN
+          H_ISEAICE = 0.0e0_hp
+      ENDIF
+      
+      IF ( ExtState%ISEASST%DoUse ) THEN
+          ALLOCATE( H_ISEASST( IMh, JMh ), STAT=RC )
+          CALL GC_CheckVar( 'hco_interface_gc_mod.F90:H_ISEASST', 0, RC )
+          IF ( RC /= GC_SUCCESS ) RETURN
+          H_ISEASST = 0.0e0_hp
+      ENDIF
+      
+      IF ( ExtState%SALINITY%DoUse ) THEN
+          ALLOCATE( H_SALINITY( IMh, JMh ), STAT=RC )
+          CALL GC_CheckVar( 'hco_interface_gc_mod.F90:H_SALINITY', 0, RC )
+          IF ( RC /= GC_SUCCESS ) RETURN
+          H_SALINITY = 0.0e0_hp
+      ENDIF
+
+
       IF ( ExtState%TROPP%DoUse ) THEN
          ALLOCATE( H_TROPP( IMh, JMh ), STAT=RC )
          CALL GC_CheckVar( 'hco_interface_gc_mod.F90:H_TROPP', 0, RC )
@@ -2040,6 +2073,63 @@ CONTAINS
       ELSE
         CALL ExtDat_Set( HcoState, ExtState%AIRDEN, 'AIRDEN', &
                          HMRC,     FIRST,           H_AIRDEN )
+      ENDIF
+#endif
+    ENDIF
+
+    ! Sea surface iodide
+    IF ( ExtState%IODIDE%DoUse ) THEN
+#if defined( MODEL_CLASSIC )
+      IF ( .not. Input_Opt%LIMGRID ) THEN
+#endif
+        CALL ExtDat_Set( HcoState, ExtState%IODIDE, 'IODIDE', &
+                         HMRC,     FIRST,            State_Chm%IODIDE )
+#if defined( MODEL_CLASSIC )
+      ELSE
+        CALL ExtDat_Set( HcoState, ExtState%IODIDE, 'IODIDE', &
+                         HMRC,     FIRST,            H_IODIDE )
+      ENDIF
+#endif
+    ENDIF
+
+    IF ( ExtState%ISEAICE%DoUse ) THEN
+#if defined( MODEL_CLASSIC )
+      IF ( .not. Input_Opt%LIMGRID ) THEN
+#endif
+        CALL ExtDat_Set( HcoState, ExtState%ISEAICE, 'ISEAICE', &
+                         HMRC,     FIRST,            State_Met%ISEAICE )
+#if defined( MODEL_CLASSIC )
+      ELSE
+        CALL ExtDat_Set( HcoState, ExtState%ISEAICE, 'ISEAICE', &
+                         HMRC,     FIRST,            H_ISEAICE )
+      ENDIF
+#endif
+    ENDIF
+
+    IF ( ExtState%ISEASST%DoUse ) THEN
+#if defined( MODEL_CLASSIC )
+      IF ( .not. Input_Opt%LIMGRID ) THEN
+#endif
+        CALL ExtDat_Set( HcoState, ExtState%ISEASST, 'ISEASST', &
+                         HMRC,     FIRST,            State_Met%ISEASST )
+#if defined( MODEL_CLASSIC )
+      ELSE
+        CALL ExtDat_Set( HcoState, ExtState%ISEASST, 'ISEASST', &
+                         HMRC,     FIRST,            H_ISEASST )
+      ENDIF
+#endif
+    ENDIF
+
+    IF ( ExtState%SALINITY%DoUse ) THEN
+#if defined( MODEL_CLASSIC )
+      IF ( .not. Input_Opt%LIMGRID ) THEN
+#endif
+        CALL ExtDat_Set( HcoState, ExtState%SALINITY, 'SALINITY', &
+                         HMRC,     FIRST,            State_Chm%SALINITY )
+#if defined( MODEL_CLASSIC )
+      ELSE
+        CALL ExtDat_Set( HcoState, ExtState%SALINITY, 'SALINITY', &
+                         HMRC,     FIRST,            H_SALINITY )
       ENDIF
 #endif
     ENDIF
@@ -2966,6 +3056,39 @@ CONTAINS
                            REGR_3DI,  REGR_3DO,   ZBND=1,                   & ! 2D data
                            ResetRegrName=.true. )
       H_TropLev(:,:) = REGR_3DO(:,:,1)
+    ENDIF
+
+    ! IODIDE
+    IF ( ExtState%IODIDE%DoUse ) THEN
+      REGR_3DI(:,:,1) = State_Chm%IODIDE(:,:)
+      CALL Regrid_MDL2HCO( Input_Opt, State_Grid, State_Grid_HCO,           &
+                            REGR_3DI,  REGR_3DO,   ZBND=1,                   & ! 2D data
+                            ResetRegrName=.true. )
+      H_IODIDE(:,:) = REGR_3DO(:,:,1)
+    ENDIF
+
+    IF ( ExtState%ISEAICE%DoUse ) THEN
+      REGR_3DI(:,:,1) = State_Met%ISEAICE(:,:)
+      CALL Regrid_MDL2HCO( Input_Opt, State_Grid, State_Grid_HCO,           &
+                            REGR_3DI,  REGR_3DO,   ZBND=1,                   & ! 2D data
+                            ResetRegrName=.true. )
+      H_ISEAICE(:,:) = REGR_3DO(:,:,1)
+    ENDIF
+
+    IF ( ExtState%ISEASST%DoUse ) THEN
+      REGR_3DI(:,:,1) = State_Met%ISEASST(:,:)
+      CALL Regrid_MDL2HCO( Input_Opt, State_Grid, State_Grid_HCO,           &
+                            REGR_3DI,  REGR_3DO,   ZBND=1,                   & ! 2D data
+                            ResetRegrName=.true. )
+      H_ISEASST(:,:) = REGR_3DO(:,:,1)
+    ENDIF
+
+    IF ( ExtState%SALINITY%DoUse ) THEN
+      REGR_3DI(:,:,1) = State_Chm%SALINITY(:,:)
+      CALL Regrid_MDL2HCO( Input_Opt, State_Grid, State_Grid_HCO,           &
+                            REGR_3DI,  REGR_3DO,   ZBND=1,                   & ! 2D data
+                            ResetRegrName=.true. )
+      H_SALINITY(:,:) = REGR_3DO(:,:,1)
     ENDIF
 
     ! TROPP - requires conversion

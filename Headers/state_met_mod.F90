@@ -69,6 +69,8 @@ MODULE State_Met_Mod
      REAL(fp), POINTER :: FROCEAN       (:,:  ) ! Fraction of ocean in grid box [1]
      REAL(fp), POINTER :: FRSEAICE      (:,:  ) ! Fraction of ocean covered by sea
                                                 ! ice [1]
+     REAL(fp), POINTER :: ISEAICE       (:,:  ) ! Sfc sea ice fraction for ISEA
+     REAL(fp), POINTER :: ISEASST       (:,:  ) ! Sfc sea ice fraction for ISEA
      REAL(fp), POINTER :: FRSNOW        (:,:  ) ! Fraction of snow over land in
                                                 ! grid box [1]
      REAL(fp), POINTER :: GWETROOT      (:,:  ) ! Root soil wetness [1]
@@ -384,6 +386,8 @@ CONTAINS
     State_Met%FRLANDICE      => NULL()
     State_Met%FROCEAN        => NULL()
     State_Met%FRSEAICE       => NULL()
+    State_Met%ISEAICE        => NULL()
+    State_Met%ISEASST        => NULL()
     State_Met%FRSNOW         => NULL()
     State_Met%GWETROOT       => NULL()
     State_Met%GWETTOP        => NULL()
@@ -880,6 +884,37 @@ CONTAINS
        CALL GC_Error( errMsg, RC, thisLoc )
        RETURN
     ENDIF
+
+    metId = 'ISEAICE'
+    CALL Init_and_Register(                                                  &
+              Input_Opt  = Input_Opt,                                             &
+              State_Met  = State_Met,                                             &
+              State_Grid = State_Grid,                                            &
+              metId      = metId,                                                 &
+              Ptr2Data   = State_Met%ISEAICE,                                     &
+              RC         = RC                                                    )
+    
+    IF ( RC /= GC_SUCCESS ) THEN
+         errMsg = TRIM( errMsg_ir ) // TRIM( metId )
+         CALL GC_Error( errMsg, RC, thisLoc )
+         RETURN
+    ENDIF
+    
+    metId = 'ISEASST'
+    CALL Init_and_Register(                                                  &
+             Input_Opt  = Input_Opt,                                             &
+             State_Met  = State_Met,                                             &
+             State_Grid = State_Grid,                                            &
+             metId      = metId,                                                 &
+             Ptr2Data   = State_Met%ISEASST,                                     &
+             RC         = RC                                                    )
+    
+    IF ( RC /= GC_SUCCESS ) THEN
+       errMsg = TRIM( errMsg_ir ) // TRIM( metId )
+       CALL GC_Error( errMsg, RC, thisLoc )
+       RETURN
+    ENDIF
+
 
     !------------------------------------------------------------------------
     ! GWETROOT [1]
@@ -3377,6 +3412,21 @@ CONTAINS
        State_Met%FRSEAICE => NULL()
     ENDIF
 
+    IF ( ASSOCIATED( State_Met%ISEAICE ) ) THEN
+           DEALLOCATE( State_Met%ISEAICE, STAT=RC )
+           CALL GC_CheckVar( 'State_Met%ISEAICE', 2, RC )
+           IF ( RC /= GC_SUCCESS ) RETURN
+           State_Met%ISEAICE => NULL()
+    ENDIF
+    
+    IF ( ASSOCIATED( State_Met%ISEASST ) ) THEN
+        DEALLOCATE( State_Met%ISEASST, STAT=RC )
+        CALL GC_CheckVar( 'State_Met%ISEASST', 2, RC )
+        IF ( RC /= GC_SUCCESS ) RETURN
+        State_Met%ISEASST => NULL()
+    ENDIF
+
+
     IF ( ASSOCIATED( State_Met%FRSNOW ) ) THEN
        DEALLOCATE( State_Met%FRSNOW, STAT=RC )
        CALL GC_CheckVar( 'State_Met%FRSNOW', 2, RC )
@@ -4627,6 +4677,16 @@ CONTAINS
        CASE ( 'FRSNOW' )
           IF ( isDesc  ) Desc  = 'Fraction of snow in grid box, excluding snow on ice'
           IF ( isUnits ) Units = '1'
+          IF ( isRank  ) Rank  = 2
+
+       CASE ( 'ISEAICE' )
+          IF ( isDesc  ) Desc  = 'Fraction of sea ice'
+          IF ( isUnits ) Units = '1'
+          IF ( isRank  ) Rank  = 2
+       
+       CASE ( 'ISEASST' )
+          IF ( isDesc  ) Desc  = 'SST'
+          IF ( isUnits ) Units = 'K'
           IF ( isRank  ) Rank  = 2
 
        CASE ( 'GWETROOT' )

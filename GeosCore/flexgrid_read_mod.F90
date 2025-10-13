@@ -462,6 +462,14 @@ CONTAINS
     CALL Get_Met_2D( Input_Opt, State_Grid, Q, TRIM(v_name), t_index=t_index )
     State_Met%TSKIN = Q
 
+    !v_name = "ISEASST"
+    !CALL Get_Met_2D( Input_Opt, State_Grid, Q, TRIM(v_name), t_index=t_index )
+    !State_Met%ISEASST = Q
+
+    !v_name = "ISEASIC"
+    !CALL Get_Met_2D( Input_Opt, State_Grid, Q, TRIM(v_name), t_index=t_index )
+    !State_Met%ISEASIC = Q
+
     ! Read T2M
     v_name = "T2M"
     CALL Get_Met_2D( Input_Opt, State_Grid, Q, TRIM(v_name), t_index=t_index )

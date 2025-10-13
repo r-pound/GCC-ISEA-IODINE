@@ -662,7 +662,7 @@ CONTAINS
 
     Iodide = IODIDE_IN*1.0E-9_f8 ! Convert from nM to M
 
-    a = Iodide*EXP((-8772.2/TEMPK)+51.5) !chemical reactivity
+    a = Iodide*2.6E11*EXP((-10600/(TEMPK*8.31)))!chemical reactivity
 
     D = 1.1E-6*EXP(-1896.0/TEMPK) ! diffusivity
 
@@ -1235,6 +1235,12 @@ CONTAINS
           CALL GC_Error( ErrMsg, RC, 'drydep_mod.F90' )
           RETURN
        ENDIF
+       CALL HCO_GC_EvalFld( Input_Opt, State_Grid, 'UeaSst', State_Chm%UeaSst, RC )
+       IF ( RC /= GC_SUCCESS ) THEN
+           ErrMsg = 'Could not find UeaSst in HEMCO data list!'
+           CALL GC_Error( ErrMsg, RC, 'drydep_mod.F90' )
+           RETURN
+       ENDIF
     ENDIF
 #endif
 
@@ -1553,13 +1559,13 @@ CONTAINS
                          ! Now apply the Luhar et al. [2018] equations for the
                          ! special treatment of O3 dry deposition to the ocean
                          ! surface
-                         CALL OCEANO3(State_Met%TSKIN(I,J),USTAR(I,J),       &
+                         CALL OCEANO3(State_Chm%UeaSst(I,J),USTAR(I,J),       &
                                       State_Chm%IODIDE(I,J),I,J,DEPVw)
 
                          ! Now convert to the new rc value(s) can probably tidy
                          ! this up a bit
                          alpha = 10.0_f8**(-0.25-0.013*( &
-                                           State_Met%TSKIN(I,J)-273.16_f8))
+                                           State_Chm%UeaSst(I,J)-273.16_f8))
                          RSURFC(K,LDT) = 1.0_f8/(alpha*DEPVw)
 
                       ELSE
